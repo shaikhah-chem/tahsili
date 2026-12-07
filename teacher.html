@@ -45,7 +45,7 @@ small{color:#5a7480}
     <p>سجّلي دخولك بحساب المعلمة (نفس حساب «مختبر المركبات الأيونية»):</p>
     <input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
     <input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password">
-    <button id="go">دخول</button> <span id="lerr" class="err"></span>
+    <button id="go">دخول</button> <button id="fg" class="ghost">نسيت كلمة المرور</button> <span id="lerr" class="err"></span>
   </div>
 
   <div id="view" style="display:none">
@@ -94,6 +94,7 @@ const toks=s=>norm(s).split(' ').filter(w=>w&&w!=='بن'&&w!=='بنت'&&w!=='ا�
 let ROSTER=null, DOCS=[], TAB='att', VIEW=null;
 
 $('#go').onclick=()=>{ $('#lerr').textContent=''; auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>$('#lerr').textContent='تعذّر الدخول: تأكدي من البريد وكلمة المرور'); };
+$('#fg').onclick=()=>{ const em=$('#em').value.trim(); if(!em){$('#lerr').textContent='اكتبي بريدك الإلكتروني أولًا ثم اضغطي «نسيت كلمة المرور».';return;} auth.sendPasswordResetEmail(em).then(()=>$('#lerr').innerHTML='<span style="color:#1b7a43">أُرسل رابط تعيين كلمة مرور جديدة إلى بريدك (تفقدي أيضًا مجلد الرسائل غير المرغوب فيها).</span>').catch(()=>$('#lerr').textContent='تعذّر الإرسال: تأكدي من البريد.'); };
 $('#pw').onkeydown=e=>{ if(e.key==='Enter') $('#go').click(); };
 $('#out').onclick=()=>auth.signOut();
 $('#ref').onclick=load; $('#pr').onclick=()=>print();
