@@ -86,7 +86,14 @@
      الفصول الأخرى: يُحدَّث عدد الشهادات للإحصائية. */
   function backfill(){
     var b = document.getElementById("nmBox"); if (b) b.remove();
-    if (cls() === "other") sendOthers();
+    var c = cls(), name = (prof().name || "").trim();
+    if (c === "other") sendOthers();
+    else if (MY.indexOf(c) >= 0 && name) {
+      /* تسجيل دخول طالبة الفصل في لوحة المعلمة (بدون إرسال الإنجازات السابقة) */
+      getDb().then(function(d){
+        return d.collection(COL).doc((c + "_" + name + "_" + COURSE).replace(/[\/\s]+/g, "_")).set({name:name, cls:c, course:COURSE, ts:Date.now()}, {merge:true});
+      }).catch(function(){});
+    }
   }
   setTimeout(function(){
     try {
