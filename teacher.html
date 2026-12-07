@@ -8,39 +8,38 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 body{font-family:Cairo,system-ui,sans-serif;background:#F4F8F9;color:#16303B;margin:0;padding:18px}
-.box{max-width:1050px;margin:0 auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 10px #0001}
+.box{max-width:1100px;margin:0 auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 10px #0001}
 h1{font-size:24px;margin:0 0 2px;color:#0B4F6C}
-h2{font-size:19px;color:#0B4F6C;margin:18px 0 8px}
+h2{font-size:19px;color:#0B4F6C;margin:20px 0 8px}
 .sub{color:#5a7480;margin:0 0 14px;font-size:15px}
-input,select{font:inherit;padding:8px 11px;border:1.5px solid #c9d8de;border-radius:9px;box-sizing:border-box;margin:4px 0;background:#fff}
+input,select{font:inherit;padding:7px 10px;border:1.5px solid #c9d8de;border-radius:9px;box-sizing:border-box;margin:3px 0;background:#fff}
 #login input{width:100%}
-button{font:inherit;font-weight:700;padding:8px 16px;border:0;border-radius:9px;background:#0B4F6C;color:#fff;cursor:pointer}
+button{font:inherit;font-weight:700;padding:8px 15px;border:0;border-radius:9px;background:#0B4F6C;color:#fff;cursor:pointer}
 button.ghost{background:#e6eef1;color:#0B4F6C}
-.tabs{display:flex;gap:6px;margin:6px 0 14px;flex-wrap:wrap}
-.tabs button{background:#e6eef1;color:#0B4F6C}
+.tabs{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
 .tabs button.on{background:#0B4F6C;color:#fff}
-.stats{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.tabs button{background:#e6eef1;color:#0B4F6C}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 12px}
 .stat{flex:1;min-width:130px;background:#EAF6F5;border-radius:10px;padding:9px 13px;font-size:14.5px}
 .stat b{display:block;font-size:25px;color:#0B4F6C}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{border:1px solid #000;padding:6px 8px;text-align:right;vertical-align:top}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-bottom:8px}
+th,td{border:1px solid #000;padding:5px 7px;text-align:right;vertical-align:top}
 th{background:#EAF2F5}
-td.n{text-align:center;font-weight:800}
-tr.det td{background:#FAFCFD;font-size:13.5px}
-.pill{display:inline-block;border:1px solid #9bb;border-radius:20px;padding:1px 9px;margin:2px;font-size:13px}
-.pill.g{background:#E6F6EC;border-color:#5aa877}
-a.more{color:#0B4F6C;cursor:pointer;font-size:13px;text-decoration:underline}
+td.n{text-align:center;font-weight:700}
+.yes{color:#1b7a43;font-weight:800}.no{color:#b3261e}
+.up{color:#1b7a43;font-weight:800}.down{color:#b3261e;font-weight:800}
 small{color:#5a7480}
 .err{color:#b3261e}
+.note{background:#FFF7E6;border:1px solid #F5B83D;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14.5px}
 .credit{text-align:left;font-size:11px;color:#8aa;margin-top:14px}
-@media print{body{background:#fff;padding:0}.box{box-shadow:none;max-width:none}.tools,.tabs,#out,a.more{display:none}th{background:#eee}}
+@media print{body{background:#fff;padding:0}.box{box-shadow:none;max-width:none}.tools,.tabs,.noprint{display:none!important}th{background:#eee}h2{break-after:avoid}table{break-inside:auto}}
 </style>
 </head>
 <body>
 <div class="box">
   <h1>لوحة المعلمة — «تحدّي التحصيلي»</h1>
-  <p class="sub">نتائج طالبات الثانوية الثانية والثلاثون (رابط المدرسة فقط)</p>
+  <p class="sub">نسخة المدرسة · الثانوية الثانية والثلاثون</p>
 
   <div id="login">
     <p>سجّلي دخولك بحساب المعلمة (نفس حساب «مختبر المركبات الأيونية»):</p>
@@ -51,31 +50,27 @@ small{color:#5a7480}
 
   <div id="view" style="display:none">
     <div class="tabs">
-      <button data-t="mine" class="on">طالبات فصولي</button>
-      <button data-t="others">طالبات الفصول الأخرى</button>
+      <button data-t="att" class="on">الدخول ودرجة الأنشطة</button>
+      <button data-t="pp">القبلي والبعدي</button>
+      <button data-t="un">أسماء تحتاج مراجعة</button>
+      <span style="flex:1"></span>
       <button id="ref" class="ghost">تحديث</button>
       <button id="pr" class="ghost">طباعة</button>
-      <button id="csv" class="ghost">تنزيل Excel (CSV)</button>
       <button id="out" class="ghost">خروج</button>
     </div>
-
-    <div id="mine">
-      <div class="stats" id="mStats"></div>
-      <div class="tools">
-        <label>الفصل: <select id="fCls"><option value="">الكل</option></select></label>
-        <label>المقرر: <select id="fCourse"><option value="">الكل</option></select></label>
-        <label>بحث: <input id="fName" placeholder="اسم الطالبة"></label>
-      </div>
-      <h2>ملخص الفصول</h2>
-      <table><thead><tr><th>الفصل</th><th>عدد الطالبات المشاركات</th><th>عدد الأنشطة المنجزة</th><th>متوسط الدرجات</th><th>شهادات التميّز</th></tr></thead><tbody id="mSum"></tbody></table>
-      <h2>تفاصيل الطالبات</h2>
-      <table><thead><tr><th>#</th><th>اسم الطالبة</th><th>الفصل</th><th>المقرر</th><th>الأنشطة</th><th>متوسط الدرجات</th><th>شهادات التميّز</th><th>آخر دخول</th></tr></thead><tbody id="mRows"></tbody></table>
+    <div class="tools">
+      <label>المعلمة: <select id="fT"><option value="">الكل</option></select></label>
+      <label>الفصل: <select id="fC"><option value="">الكل</option></select></label>
+      <label>المقرر: <select id="fK"><option value="">الكل</option><option>كيمياء 1</option><option>كيمياء 2-1</option><option>كيمياء 2-2</option><option>كيمياء 3</option></select></label>
+      <button id="csv">تنزيل Excel للمعلمة المختارة</button>
     </div>
-
-    <div id="others" style="display:none">
-      <div class="stats" id="oStats"></div>
-      <div class="tools"><label><input type="checkbox" id="zero"> إظهار من ليس لديها شهادات</label></div>
-      <table><thead><tr><th>#</th><th>اسم الطالبة</th><th>عدد شهادات التميّز</th><th>التفاصيل</th><th>آخر دخول</th></tr></thead><tbody id="oRows"></tbody></table>
+    <div class="stats" id="stats"></div>
+    <div id="att"></div>
+    <div id="pp" style="display:none"></div>
+    <div id="un" style="display:none"></div>
+    <div class="noprint note" id="rosterBox">
+      <b>قوائم الطالبات:</b> <span id="rosterInfo">—</span>
+      <label style="margin-inline-start:10px"><input type="file" id="rf" accept=".json,application/json" style="font-size:13px"></label>
     </div>
     <p id="msg" class="sub"></p>
   </div>
@@ -88,68 +83,116 @@ small{color:#5a7480}
 <script>
 firebase.initializeApp({apiKey:"AIzaSyBq067CBAa0tLJxNMf60nObygvnRTgYwlI",authDomain:"chem-lab-shaikha.firebaseapp.com",projectId:"chem-lab-shaikha",storageBucket:"chem-lab-shaikha.firebasestorage.app",messagingSenderId:"305599144472",appId:"1:305599144472:web:ae27c01b81b925c238d96d"});
 const auth=firebase.auth(), db=firebase.firestore(), $=s=>document.querySelector(s);
-const MY=["أول ج","أول د","أول هـ","ثاني ج","ثاني د"];
+const COURSES=['كيمياء 1','كيمياء 2-1','كيمياء 2-2','كيمياء 3'];
+const LETTER={'أول 3':'ج','أول 4':'د','أول 5':'هـ','ثاني 3':'ج','ثاني 4':'د'};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const norm=s=>String(s||'').trim().replace(/\s+/g,' ').replace(/[أإآ]/g,'ا').replace(/ة\b/g,'ه').replace(/ى\b/g,'ي');
 const fmt=t=>t?new Date(t).toLocaleString('ar-SA-u-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—';
-const isCert=(k,p)=>(k[0]==='u'||k==='full'||/^c\d+$/.test(k))&&p>=90;
-const nice=(k,t)=>t&&t!==k?t:(k==='full'?'التحدي الكامل':/^c\d+$/.test(k)?'اختبار الفصل '+k.slice(1):k[0]==='u'?'اختبار وحدات':k);
-let MINE=[], OTH=[], TAB='mine';
+const clsLabel=c=>c+(LETTER[c]?' ('+LETTER[c]+')':'');
+const norm=s=>String(s||'').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء$|ء(?=\s)/g,'')
+  .replace(/عبد\s+/g,'عبد').replace(/[-–.]/g,' ').trim().replace(/\s+/g,' ');
+const toks=s=>norm(s).split(' ').filter(w=>w&&w!=='بن'&&w!=='بنت'&&w!=='ال');
+let ROSTER=null, DOCS=[], TAB='att', VIEW=null;
 
 $('#go').onclick=()=>{ $('#lerr').textContent=''; auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>$('#lerr').textContent='تعذّر الدخول: تأكدي من البريد وكلمة المرور'); };
 $('#pw').onkeydown=e=>{ if(e.key==='Enter') $('#go').click(); };
 $('#out').onclick=()=>auth.signOut();
 $('#ref').onclick=load; $('#pr').onclick=()=>print();
-document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));$('#mine').style.display=TAB==='mine'?'':'none';$('#others').style.display=TAB==='others'?'':'none';});
-['#fCls','#fCourse'].forEach(s=>$(s).onchange=drawMine); $('#fName').oninput=drawMine; $('#zero').onchange=drawOthers;
+document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));['att','pp','un'].forEach(id=>$('#'+id).style.display=id===TAB?'':'none');});
+['#fT','#fC','#fK'].forEach(s=>$(s).onchange=()=>{ if(s==='#fT') fillClasses(); draw(); });
 auth.onAuthStateChanged(u=>{ $('#login').style.display=u?'none':''; $('#view').style.display=u?'':'none'; if(u) load(); });
+
+$('#rf').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ const j=JSON.parse(await f.text()); if(!j.teachers) throw 0;
+    await db.collection('tahsili_roster').doc('all').set({json:JSON.stringify(j),at:Date.now()});
+    $('#msg').textContent='تم حفظ القوائم ✅'; load();
+  }catch(x){ $('#msg').innerHTML='<span class="err">الملف غير صالح أو تعذّر الحفظ.</span>'; }
+};
 
 async function load(){
   $('#msg').textContent='جارٍ التحميل…';
   try{
-    const [a,b]=await Promise.all([db.collection('tahsili_results').get(),db.collection('tahsili_others').get()]);
-    MINE=[]; a.forEach(d=>{ const v=d.data(), sets=v.sets||{}, ks=Object.keys(sets);
-      const pcts=ks.map(k=>sets[k].pct).filter(x=>typeof x==='number');
-      MINE.push({id:d.id,name:String(v.name||'').trim(),cls:v.cls,course:v.course,ts:v.ts||0,
-        sets:ks.map(k=>({k,t:nice(k,sets[k].title),p:sets[k].pct,at:sets[k].at})).sort((x,y)=>(y.at||0)-(x.at||0)),
-        n:pcts.length, avg:pcts.length?Math.round(pcts.reduce((s,x)=>s+x,0)/pcts.length):null,
-        certs:ks.filter(k=>isCert(k,sets[k].pct)).length}); });
-    MINE.sort((x,y)=>MY.indexOf(x.cls)-MY.indexOf(y.cls)||x.name.localeCompare(y.name,'ar'));
-    const m={}; b.forEach(d=>{ const v=d.data(), k=norm(v.name); if(!k) return;
-      const r=m[k]||(m[k]={name:String(v.name).trim(),total:0,by:[],ts:0});
-      r.total+=v.certs||0; r.ts=Math.max(r.ts,v.ts||0); r.by.push({course:v.course,n:v.certs||0,list:v.list||[]}); });
-    OTH=Object.values(m).sort((x,y)=>y.total-x.total||x.name.localeCompare(y.name,'ar'));
-    fillFilters(); $('#msg').textContent=''; drawMine(); drawOthers();
+    const [r,s]=await Promise.all([db.collection('tahsili_roster').doc('all').get(), db.collection('tahsili_school').get()]);
+    ROSTER=r.exists?JSON.parse(r.data().json):null;
+    DOCS=[]; s.forEach(d=>DOCS.push(d.data()));
+    $('#rosterInfo').textContent=ROSTER?`محفوظة (${Object.values(ROSTER.teachers).reduce((a,t)=>a+Object.values(t).reduce((b,c)=>b+c.length,0),0)} طالبة) — يمكنك رفع ملف جديد لتحديثها.`:'لم تُرفع بعد — ارفعي ملف القوائم (roster.json).';
+    fillTeachers(); fillClasses(); build(); $('#msg').textContent=''; draw();
   }catch(e){ $('#msg').innerHTML='<span class="err">تعذّر قراءة البيانات — تأكدي أنك دخلتِ بحساب المعلمة.</span>'; }
 }
-function fillFilters(){
-  const c=$('#fCls').value, k=$('#fCourse').value;
-  $('#fCls').innerHTML='<option value="">الكل</option>'+MY.map(x=>`<option${x===c?' selected':''}>${x}</option>`).join('');
-  const courses=[...new Set(MINE.map(r=>r.course).concat(OTH.flatMap(r=>r.by.map(b=>b.course))))].filter(Boolean).sort();
-  $('#fCourse').innerHTML='<option value="">الكل</option>'+courses.map(x=>`<option${x===k?' selected':''}>${esc(x)}</option>`).join('');
+function classesOf(t){ if(!ROSTER) return [...new Set(DOCS.map(d=>d.cls))].sort(); const T=t?{[t]:ROSTER.teachers[t]}:ROSTER.teachers; return Object.values(T).flatMap(o=>Object.keys(o)); }
+function teacherOfClass(c){ if(!ROSTER) return ''; for(const [t,o] of Object.entries(ROSTER.teachers)) if(o[c]) return t; return ''; }
+function fillTeachers(){ const v=$('#fT').value; $('#fT').innerHTML='<option value="">الكل</option>'+(ROSTER?Object.keys(ROSTER.teachers).map(t=>`<option${t===v?' selected':''}>${esc(t)}</option>`).join(''):''); }
+function fillClasses(){ const v=$('#fC').value; $('#fC').innerHTML='<option value="">الكل</option>'+classesOf($('#fT').value).map(c=>`<option value="${esc(c)}"${c===v?' selected':''}>${esc(clsLabel(c))}</option>`).join(''); }
+
+/* مطابقة الاسم المكتوب مع قائمة الفصل */
+function matchName(typed, list){
+  const a=toks(typed); if(!a.length) return null; let best=null, bs=-1, tie=false;
+  list.forEach((n,i)=>{ const b=toks(n); if(b[0]!==a[0]) return; let s=0; a.slice(1).forEach(w=>{ if(b.includes(w)) s++; }); const sc=s/(Math.max(a.length-1,1));
+    if(sc>bs){bs=sc;best=i;tie=false;} else if(sc===bs){tie=true;} });
+  return (best!==null && !tie && (bs>=0.5 || a.length===1)) ? best : null;
 }
-function filtered(){ const c=$('#fCls').value, k=$('#fCourse').value, q=norm($('#fName').value);
-  return MINE.filter(r=>(!c||r.cls===c)&&(!k||r.course===k)&&(!q||norm(r.name).includes(q))); }
-function drawMine(){
-  const R=filtered(), students=new Set(R.map(r=>r.cls+'|'+norm(r.name)));
-  const all=R.flatMap(r=>r.sets.map(s=>s.p)).filter(x=>typeof x==='number');
-  $('#mStats').innerHTML=`<div class="stat"><b>${students.size}</b>طالبة شاركت</div><div class="stat"><b>${all.length}</b>نشاط منجز</div><div class="stat"><b>${all.length?Math.round(all.reduce((s,x)=>s+x,0)/all.length)+'%':'—'}</b>متوسط الدرجات</div><div class="stat"><b>${R.reduce((s,r)=>s+r.certs,0)}</b>شهادة تميّز</div>`;
-  $('#mSum').innerHTML=MY.filter(c=>!$('#fCls').value||c===$('#fCls').value).map(c=>{ const X=R.filter(r=>r.cls===c), p=X.flatMap(r=>r.sets.map(s=>s.p)).filter(x=>typeof x==='number');
-    return `<tr><td>${c}</td><td class="n">${new Set(X.map(r=>norm(r.name))).size}</td><td class="n">${p.length}</td><td class="n">${p.length?Math.round(p.reduce((s,x)=>s+x,0)/p.length)+'%':'—'}</td><td class="n">${X.reduce((s,r)=>s+r.certs,0)}</td></tr>`;}).join('');
-  $('#mRows').innerHTML=R.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}${r.n?` <a class="more" data-i="${MINE.indexOf(r)}">التفاصيل</a>`:''}</td><td>${esc(r.cls)}</td><td>${esc(r.course)}</td><td class="n">${r.n}</td><td class="n">${r.avg==null?'—':r.avg+'%'}</td><td class="n">${r.certs}</td><td>${fmt(r.ts)}</td></tr><tr class="det" id="d${MINE.indexOf(r)}" style="display:none"><td></td><td colspan="7">${r.sets.map(s=>`<span class="pill${isCert(s.k,s.p)?' g':''}">${esc(s.t)}: ${s.p}%</span>`).join('')}</td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center">لا توجد بيانات بعد — ستظهر الطالبات هنا عند دخولهن التحدي من رابط المدرسة واختيار الفصل والاسم.</td></tr>';
-  document.querySelectorAll('a.more').forEach(a=>a.onclick=()=>{const d=$('#d'+a.dataset.i);d.style.display=d.style.display?'':'none';});
+function build(){
+  // students[cls][i] = {name, courses:{course:{pre,post,ts,lessons,total,typed}}}
+  VIEW={students:{}, unmatched:[]};
+  const cl=classesOf('');
+  cl.forEach(c=>{ const names=ROSTER&&ROSTER.teachers[teacherOfClass(c)]?ROSTER.teachers[teacherOfClass(c)][c]:[]; VIEW.students[c]=names.map(n=>({name:n,courses:{}})); });
+  DOCS.forEach(d=>{
+    const list=VIEW.students[d.cls]||(VIEW.students[d.cls]=[]);
+    let i=ROSTER?matchName(d.name,list.map(x=>x.name)):null;
+    if(i===null){ if(ROSTER){ VIEW.unmatched.push(d); return; } i=list.findIndex(x=>norm(x.name)===norm(d.name)); if(i<0){ list.push({name:d.name,courses:{}}); i=list.length-1; } }
+    const st=list[i], prev=st.courses[d.course];
+    if(!prev || (d.pre&&!prev.pre) || (d.ts||0)>(prev.ts||0)) st.courses[d.course]=Object.assign({}, prev||{}, d, {typed:d.name, pre:(prev&&prev.pre)||d.pre, post:(prev&&prev.post)||d.post});
+  });
 }
-function drawOthers(){
-  const show=$('#zero').checked?OTH:OTH.filter(r=>r.total>0), withC=OTH.filter(r=>r.total>0);
-  $('#oStats').innerHTML=`<div class="stat"><b>${OTH.length}</b>طالبة دخلت التحدي</div><div class="stat"><b>${withC.length}</b>طالبة لديها شهادة</div><div class="stat"><b>${withC.reduce((s,r)=>s+r.total,0)}</b>مجموع الشهادات</div>`;
-  $('#oRows').innerHTML=show.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="n">${r.total}</td><td>${r.by.filter(b=>b.n).map(b=>`<b>${esc(b.course)}:</b> ${b.n}<br><small>${b.list.map(esc).join('، ')}</small>`).join('<br>')||'—'}</td><td>${fmt(r.ts)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center">لا توجد بيانات بعد</td></tr>';
+function rowsFor(){
+  const T=$('#fT').value, C=$('#fC').value, K=$('#fK').value;
+  return classesOf(T).filter(c=>!C||c===C).map(c=>({cls:c,teacher:teacherOfClass(c),list:(VIEW.students[c]||[]).map(s=>{
+    const cs=Object.entries(s.courses).filter(([k,v])=>(!K||k===K));
+    const entered=cs.some(([k,v])=>v.pre);
+    const first=Math.min(...cs.filter(([k,v])=>v.pre).map(([k,v])=>v.pre.at));
+    return {name:s.name,cs,entered,first:isFinite(first)?first:0};
+  })}));
+}
+function draw(){
+  if(!VIEW) return;
+  const groups=rowsFor(), all=groups.flatMap(g=>g.list), ent=all.filter(s=>s.entered);
+  const pairs=all.flatMap(s=>s.cs.filter(([k,v])=>v.pre&&v.post).map(([k,v])=>v));
+  const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+  $('#stats').innerHTML=`<div class="stat"><b>${ent.length} / ${all.length}</b>طالبة دخلت (حلّت القبلي)</div>
+    <div class="stat"><b>${all.length?Math.round(ent.length/all.length*100):0}%</b>نسبة الدخول</div>
+    <div class="stat"><b>${pairs.length}</b>أنهت المقرر وحلّت البعدي</div>
+    <div class="stat"><b>${pairs.length?avg(pairs.map(v=>v.pre.pct))+'% ← '+avg(pairs.map(v=>v.post.pct))+'%':'—'}</b>متوسط القبلي ← البعدي (لمن حلّت الاثنين)</div>`;
+  // الدخول
+  $('#att').innerHTML=groups.map(g=>{ const e=g.list.filter(s=>s.entered).length;
+    return `<h2>${esc(clsLabel(g.cls))} <small>— ${esc(g.teacher)} · دخلت ${e} من ${g.list.length}</small></h2>
+    <table><thead><tr><th>#</th><th>اسم الطالبة</th><th>دخلت؟</th><th>أول دخول</th><th>المقرر: القبلي / البعدي</th><th>الدروس المنجزة</th></tr></thead><tbody>
+    ${g.list.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td class="n ${s.entered?'yes':'no'}">${s.entered?'✓':'—'}</td><td>${s.entered?fmt(s.first):''}</td>
+      <td>${s.cs.filter(([k,v])=>v.pre).map(([k,v])=>`<b>${esc(k)}:</b> ${v.pre.pct}%${v.post?` / ${v.post.pct}% <span class="${v.post.pct>=v.pre.pct?'up':'down'}">(${v.post.pct-v.pre.pct>=0?'+':''}${v.post.pct-v.pre.pct})</span>`:' / —'}`).join('<br>')}</td>
+      <td>${s.cs.filter(([k,v])=>v.pre).map(([k,v])=>`${esc(k)}: ${v.lessons||0}/${v.total||'?'}`).join('<br>')}</td></tr>`).join('')}
+    </tbody></table>`;}).join('')||'<p>لا توجد بيانات.</p>';
+  // القبلي والبعدي
+  const byCls=groups.map(g=>{ const v=g.list.flatMap(s=>s.cs.map(([k,x])=>x)).filter(x=>x.pre); const p=v.filter(x=>x.post);
+    return `<tr><td>${esc(clsLabel(g.cls))}</td><td>${esc(g.teacher)}</td><td class="n">${v.length}</td><td class="n">${avg(v.map(x=>x.pre.pct))??'—'}${v.length?'%':''}</td><td class="n">${p.length}</td>
+      <td class="n">${p.length?avg(p.map(x=>x.pre.pct))+'%':'—'}</td><td class="n">${p.length?avg(p.map(x=>x.post.pct))+'%':'—'}</td>
+      <td class="n">${p.length?Math.round(p.filter(x=>x.post.pct>x.pre.pct).length/p.length*100)+'%':'—'}</td></tr>`;}).join('');
+  const byCourse=COURSES.map(k=>{ const v=all.flatMap(s=>s.cs.filter(([kk])=>kk===k).map(([,x])=>x)).filter(x=>x.pre); const p=v.filter(x=>x.post);
+    return `<tr><td>${k}</td><td class="n">${v.length}</td><td class="n">${v.length?avg(v.map(x=>x.pre.pct))+'%':'—'}</td><td class="n">${p.length}</td><td class="n">${p.length?avg(p.map(x=>x.pre.pct))+'%':'—'}</td><td class="n">${p.length?avg(p.map(x=>x.post.pct))+'%':'—'}</td><td class="n">${p.length?Math.round(p.filter(x=>x.post.pct>x.pre.pct).length/p.length*100)+'%':'—'}</td></tr>`;}).join('');
+  $('#pp').innerHTML=`<p class="sub">المقارنة العادلة تكون بين القبلي والبعدي لنفس الطالبات (من حلّت الاختبارين).</p>
+    <h2>حسب الفصل</h2><table><thead><tr><th>الفصل</th><th>المعلمة</th><th>حلّت القبلي</th><th>متوسط القبلي</th><th>حلّت البعدي</th><th>القبلي (لنفس الطالبات)</th><th>البعدي</th><th>نسبة من تحسّنت</th></tr></thead><tbody>${byCls}</tbody></table>
+    <h2>حسب المقرر</h2><table><thead><tr><th>المقرر</th><th>حلّت القبلي</th><th>متوسط القبلي</th><th>حلّت البعدي</th><th>القبلي (لنفس الطالبات)</th><th>البعدي</th><th>نسبة من تحسّنت</th></tr></thead><tbody>${byCourse}</tbody></table>`;
+  // غير المطابقة
+  const um=VIEW.unmatched.filter(d=>(!$('#fC').value||d.cls===$('#fC').value)&&(!$('#fT').value||teacherOfClass(d.cls)===$('#fT').value));
+  $('#un').innerHTML=`<p class="sub">أسماء كتبتها الطالبات ولم تتطابق تلقائيًا مع قائمة الفصل (اختلاف كبير في الكتابة أو اختيار فصل غير فصلها). راجعيها ورصدي الدخول يدويًا.</p>
+    <table><thead><tr><th>#</th><th>الاسم كما كُتب</th><th>الفصل المختار</th><th>المقرر</th><th>القبلي</th><th>البعدي</th><th>التاريخ</th></tr></thead><tbody>
+    ${um.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.name)}</td><td>${esc(clsLabel(d.cls))}</td><td>${esc(d.course)}</td><td class="n">${d.pre?d.pre.pct+'%':'—'}</td><td class="n">${d.post?d.post.pct+'%':'—'}</td><td>${fmt(d.pre?d.pre.at:d.ts)}</td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center">لا توجد أسماء تحتاج مراجعة 👍</td></tr>'}</tbody></table>`;
 }
 $('#csv').onclick=()=>{
-  let rows,name;
-  if(TAB==='mine'){ rows=[['اسم الطالبة','الفصل','المقرر','عدد الأنشطة','متوسط الدرجات','شهادات التميز','آخر دخول','التفاصيل'],...filtered().map(r=>[r.name,r.cls,r.course,r.n,r.avg??'',r.certs,fmt(r.ts),r.sets.map(s=>s.t+': '+s.p+'%').join(' | ')])]; name='نتائج_طالبات_فصولي.csv'; }
-  else { rows=[['اسم الطالبة','عدد شهادات التميز','التفاصيل','آخر دخول'],...OTH.filter(r=>$('#zero').checked||r.total>0).map(r=>[r.name,r.total,r.by.map(b=>b.course+': '+b.n).join(' | '),fmt(r.ts)])]; name='شهادات_طالبات_الفصول_الأخرى.csv'; }
+  if(!VIEW) return; const groups=rowsFor();
+  const rows=[['المعلمة','الفصل','اسم الطالبة','دخلت (درجة الأنشطة)','أول دخول','المقررات','القبلي','البعدي']];
+  groups.forEach(g=>g.list.forEach(s=>{ const cs=s.cs.filter(([k,v])=>v.pre);
+    rows.push([g.teacher,clsLabel(g.cls),s.name,s.entered?'نعم':'لا',s.entered?fmt(s.first):'',cs.map(([k])=>k).join(' | '),cs.map(([k,v])=>k+': '+v.pre.pct+'%').join(' | '),cs.map(([k,v])=>v.post?k+': '+v.post.pct+'%':'').filter(Boolean).join(' | ')]); }));
   const csv='﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=name; a.click();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='تحدي_التحصيلي_'+($('#fT').value||'جميع_المعلمات').replace(/[.\s]+/g,'_')+($('#fC').value?'_'+$('#fC').value.replace(/\s/g,'_'):'')+'.csv'; a.click();
 };
 </script>
 </body>
