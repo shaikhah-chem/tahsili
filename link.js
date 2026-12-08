@@ -33,6 +33,15 @@
     });
   })();
   var PASS = 60;
+  /* تحدّي الدرس: 8 أسئلة عشوائية بحد أقصى حتى لا يطول على الطالبة (وكل إعادة تأتي بأسئلة أخرى) */
+  var LESSON_MAX = 8;
+  if (typeof start === "function") {
+    var originalStart = start;
+    start = function(list, title, key){
+      if (/^l/.test(key || "") && list && list.length > LESSON_MAX) list = shuffle(list.slice()).slice(0, LESSON_MAX);
+      return originalStart.call(this, list, title, key);
+    };
+  }
   var GOLD = 'background:#F5B83D;box-shadow:0 4px 0 #C9923D;color:#16303B';
 
   /* ---------- Firebase */
