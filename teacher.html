@@ -53,6 +53,7 @@ small{color:#5a7480}
       <button data-t="att" class="on">الدخول ودرجة الأنشطة</button>
       <button data-t="pp">القبلي والبعدي</button>
       <button data-t="un">أسماء تحتاج مراجعة</button>
+      <button data-t="sv">رضا الطالبات</button>
       <span style="flex:1"></span>
       <button id="ref" class="ghost">تحديث</button>
       <button id="pr" class="ghost">طباعة</button>
@@ -68,6 +69,7 @@ small{color:#5a7480}
     <div id="att"></div>
     <div id="pp" style="display:none"></div>
     <div id="un" style="display:none"></div>
+    <div id="sv" style="display:none"></div>
     <div class="noprint note" id="rosterBox">
       <b>قوائم الطالبات:</b> <span id="rosterInfo">—</span>
       <label style="margin-inline-start:10px"><input type="file" id="rf" accept=".json,application/json" style="font-size:13px"></label>
@@ -91,14 +93,29 @@ const clsLabel=c=>c+(LETTER[c]?' ('+LETTER[c]+')':'');
 const norm=s=>String(s||'').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء$|ء(?=\s)/g,'')
   .replace(/عبد\s+/g,'عبد').replace(/[-–.]/g,' ').trim().replace(/\s+/g,' ');
 const toks=s=>norm(s).split(' ').filter(w=>w&&w!=='بن'&&w!=='بنت'&&w!=='ال');
-let ROSTER=null, DOCS=[], TAB='att', VIEW=null;
+let ROSTER=null, DOCS=[], TAB='att', VIEW=null, SURV=[];
+const SQ=['الموقع سهل الاستخدام','الأسئلة ساعدتني أفهم نمط أسئلة التحصيلي','الشرح بعد الإجابة كان واضحًا','أنصح زميلاتي بالموقع'];
+function drawSurvey(){
+  const T=$('#fT').value, C=$('#fC').value, K=$('#fK').value;
+  const v=SURV.filter(d=>(!C||d.cls===C)&&(!T||teacherOfClass(d.cls)===T)&&(!K||d.course===K));
+  const av=i=>v.length?(v.reduce((x,d)=>x+(d.a[i]||0),0)/v.length).toFixed(1):'—';
+  const all=v.length?(v.reduce((x,d)=>x+d.a.reduce((a,b)=>a+b,0)/d.a.length,0)/v.length):0;
+  const notes=v.filter(d=>d.note).sort((a,b)=>b.ts-a.ts);
+  $('#sv').innerHTML=`<p class="sub">تظهر الاستبانة للطالبة مرة واحدة قبل أول شهادة إتمام فصل، وإجاباتها محفوظة <b>بدون اسم</b> (الفصل والمقرر فقط).</p>
+    <div class="stats"><div class="stat"><b>${v.length}</b>طالبة أجابت</div><div class="stat"><b>${v.length?all.toFixed(1)+' / 5':'—'}</b>متوسط الرضا العام</div><div class="stat"><b>${v.length?Math.round(all/5*100)+'%':'—'}</b>نسبة الرضا</div></div>
+    <table><thead><tr><th>العبارة</th><th>المتوسط من 5</th><th>موافقة (4–5)</th></tr></thead><tbody>
+    ${SQ.map((q,i)=>`<tr><td>${q}</td><td class="n">${av(i)}</td><td class="n">${v.length?Math.round(v.filter(d=>d.a[i]>=4).length/v.length*100)+'%':'—'}</td></tr>`).join('')}</tbody></table>
+    <h2>ملاحظات الطالبات واقتراحاتهن (${notes.length})</h2>
+    <table><thead><tr><th>#</th><th>الملاحظة</th><th>الفصل</th><th>المقرر</th><th>التاريخ</th></tr></thead><tbody>
+    ${notes.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.note)}</td><td>${esc(clsLabel(d.cls))}</td><td>${esc(d.course)}</td><td>${fmt(d.ts)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center">لا توجد ملاحظات بعد</td></tr>'}</tbody></table>`;
+}
 
 $('#go').onclick=()=>{ $('#lerr').textContent=''; auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>$('#lerr').textContent='تعذّر الدخول: تأكدي من البريد وكلمة المرور'); };
 $('#fg').onclick=()=>{ const em=$('#em').value.trim(); if(!em){$('#lerr').textContent='اكتبي بريدك الإلكتروني أولًا ثم اضغطي «نسيت كلمة المرور».';return;} auth.sendPasswordResetEmail(em).then(()=>$('#lerr').innerHTML='<span style="color:#1b7a43">أُرسل رابط تعيين كلمة مرور جديدة إلى بريدك (تفقدي أيضًا مجلد الرسائل غير المرغوب فيها).</span>').catch(()=>$('#lerr').textContent='تعذّر الإرسال: تأكدي من البريد.'); };
 $('#pw').onkeydown=e=>{ if(e.key==='Enter') $('#go').click(); };
 $('#out').onclick=()=>auth.signOut();
 $('#ref').onclick=load; $('#pr').onclick=()=>print();
-document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));['att','pp','un'].forEach(id=>$('#'+id).style.display=id===TAB?'':'none');});
+document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));['att','pp','un','sv'].forEach(id=>$('#'+id).style.display=id===TAB?'':'none');});
 ['#fT','#fC','#fK'].forEach(s=>$(s).onchange=()=>{ if(s==='#fT') fillClasses(); draw(); });
 auth.onAuthStateChanged(u=>{ $('#login').style.display=u?'none':''; $('#view').style.display=u?'':'none'; if(u) load(); });
 
@@ -113,9 +130,14 @@ $('#rf').onchange=async e=>{
 async function load(){
   $('#msg').textContent='جارٍ التحميل…';
   try{
-    const [r,s]=await Promise.all([db.collection('tahsili_roster').doc('all').get(), db.collection('tahsili_school').get()]);
+    const [r,s,v]=await Promise.all([db.collection('tahsili_roster').doc('all').get(), db.collection('tahsili_school').get(), db.collection('tahsili_survey').get().catch(()=>null)]);
+    SURV=[]; if(v) v.forEach(d=>SURV.push(d.data()));
     ROSTER=r.exists?JSON.parse(r.data().json):null;
-    DOCS=[]; s.forEach(d=>DOCS.push(d.data()));
+    DOCS=[]; s.forEach(x=>{ const d=x.data(), pre=d.pre||{}, post=d.post||{};
+      const chs=Object.keys(pre).filter(k=>/^\d+$/.test(k)).sort((a,b)=>a-b);
+      if(!chs.length){ DOCS.push(Object.assign({},d,{base:d.course,ch:0,pre:null,post:null})); return; }
+      chs.forEach(n=>DOCS.push(Object.assign({},d,{course:d.course+' – ف'+n, base:d.course, ch:+n, pre:pre[n], post:post[n]||null})));
+    });
     $('#rosterInfo').textContent=ROSTER?`محفوظة (${Object.values(ROSTER.teachers).reduce((a,t)=>a+Object.values(t).reduce((b,c)=>b+c.length,0),0)} طالبة) — يمكنك رفع ملف جديد لتحديثها.`:'لم تُرفع بعد — ارفعي ملف القوائم (roster.json).';
     fillTeachers(); fillClasses(); build(); $('#msg').textContent=''; draw();
   }catch(e){ $('#msg').innerHTML='<span class="err">تعذّر قراءة البيانات — تأكدي أنك دخلتِ بحساب المعلمة.</span>'; }
@@ -148,7 +170,7 @@ function build(){
 function rowsFor(){
   const T=$('#fT').value, C=$('#fC').value, K=$('#fK').value;
   return classesOf(T).filter(c=>!C||c===C).map(c=>({cls:c,teacher:teacherOfClass(c),list:(VIEW.students[c]||[]).map(s=>{
-    const cs=Object.entries(s.courses).filter(([k,v])=>(!K||k===K));
+    const cs=Object.entries(s.courses).filter(([k,v])=>(!K||v.base===K)).sort((a,b)=>a[0]<b[0]?-1:1);
     const entered=cs.some(([k,v])=>v.pre);
     const first=Math.min(...cs.filter(([k,v])=>v.pre).map(([k,v])=>v.pre.at));
     return {name:s.name,cs,entered,first:isFinite(first)?first:0};
@@ -161,26 +183,31 @@ function draw(){
   const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
   $('#stats').innerHTML=`<div class="stat"><b>${ent.length} / ${all.length}</b>طالبة دخلت (حلّت القبلي)</div>
     <div class="stat"><b>${all.length?Math.round(ent.length/all.length*100):0}%</b>نسبة الدخول</div>
-    <div class="stat"><b>${pairs.length}</b>أنهت المقرر وحلّت البعدي</div>
+    <div class="stat"><b>${pairs.length}</b>فصلًا أتمّته طالبة وحلّت بعديه</div>
     <div class="stat"><b>${pairs.length?avg(pairs.map(v=>v.pre.pct))+'% ← '+avg(pairs.map(v=>v.post.pct))+'%':'—'}</b>متوسط القبلي ← البعدي (لمن حلّت الاثنين)</div>`;
   // الدخول
   $('#att').innerHTML=groups.map(g=>{ const e=g.list.filter(s=>s.entered).length;
     return `<h2>${esc(clsLabel(g.cls))} <small>— ${esc(g.teacher)} · دخلت ${e} من ${g.list.length}</small></h2>
-    <table><thead><tr><th>#</th><th>اسم الطالبة</th><th>دخلت؟</th><th>أول دخول</th><th>المقرر: القبلي / البعدي</th><th>الدروس المنجزة</th></tr></thead><tbody>
+    <table><thead><tr><th>#</th><th>اسم الطالبة</th><th>دخلت؟</th><th>أول دخول</th><th>الفصل: القبلي / البعدي</th><th>الدروس المنجزة</th></tr></thead><tbody>
     ${g.list.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td class="n ${s.entered?'yes':'no'}">${s.entered?'✓':'—'}</td><td>${s.entered?fmt(s.first):''}</td>
       <td>${s.cs.filter(([k,v])=>v.pre).map(([k,v])=>`<b>${esc(k)}:</b> ${v.pre.pct}%${v.post?` / ${v.post.pct}% <span class="${v.post.pct>=v.pre.pct?'up':'down'}">(${v.post.pct-v.pre.pct>=0?'+':''}${v.post.pct-v.pre.pct})</span>`:' / —'}`).join('<br>')}</td>
-      <td>${s.cs.filter(([k,v])=>v.pre).map(([k,v])=>`${esc(k)}: ${v.lessons||0}/${v.total||'?'}`).join('<br>')}</td></tr>`).join('')}
+      <td>${[...new Map(s.cs.filter(([k,v])=>v.pre).map(([k,v])=>[v.base,v])).values()].map(v=>`${esc(v.base)}: ${v.lessons||0}/${v.total||'?'}`).join('<br>')}</td></tr>`).join('')}
     </tbody></table>`;}).join('')||'<p>لا توجد بيانات.</p>';
   // القبلي والبعدي
   const byCls=groups.map(g=>{ const v=g.list.flatMap(s=>s.cs.map(([k,x])=>x)).filter(x=>x.pre); const p=v.filter(x=>x.post);
     return `<tr><td>${esc(clsLabel(g.cls))}</td><td>${esc(g.teacher)}</td><td class="n">${v.length}</td><td class="n">${avg(v.map(x=>x.pre.pct))??'—'}${v.length?'%':''}</td><td class="n">${p.length}</td>
       <td class="n">${p.length?avg(p.map(x=>x.pre.pct))+'%':'—'}</td><td class="n">${p.length?avg(p.map(x=>x.post.pct))+'%':'—'}</td>
       <td class="n">${p.length?Math.round(p.filter(x=>x.post.pct>x.pre.pct).length/p.length*100)+'%':'—'}</td></tr>`;}).join('');
-  const byCourse=COURSES.map(k=>{ const v=all.flatMap(s=>s.cs.filter(([kk])=>kk===k).map(([,x])=>x)).filter(x=>x.pre); const p=v.filter(x=>x.post);
+  const byCourse=COURSES.map(k=>{ const v=all.flatMap(s=>s.cs.filter(([kk,x])=>x.base===k).map(([,x])=>x)).filter(x=>x.pre); const p=v.filter(x=>x.post);
     return `<tr><td>${k}</td><td class="n">${v.length}</td><td class="n">${v.length?avg(v.map(x=>x.pre.pct))+'%':'—'}</td><td class="n">${p.length}</td><td class="n">${p.length?avg(p.map(x=>x.pre.pct))+'%':'—'}</td><td class="n">${p.length?avg(p.map(x=>x.post.pct))+'%':'—'}</td><td class="n">${p.length?Math.round(p.filter(x=>x.post.pct>x.pre.pct).length/p.length*100)+'%':'—'}</td></tr>`;}).join('');
+  const chKeys=[...new Set(all.flatMap(s=>s.cs.filter(([k,v])=>v.pre).map(([k])=>k)))].sort();
+  const byCh=chKeys.map(k=>{ const v=all.flatMap(s=>s.cs.filter(([kk])=>kk===k).map(([,x])=>x)).filter(x=>x.pre); const p=v.filter(x=>x.post);
+    return `<tr><td>${esc(k)}</td><td class="n">${v.length}</td><td class="n">${avg(v.map(x=>x.pre.pct))}%</td><td class="n">${p.length}</td><td class="n">${p.length?avg(p.map(x=>x.pre.pct))+'%':'—'}</td><td class="n">${p.length?avg(p.map(x=>x.post.pct))+'%':'—'}</td><td class="n">${p.length?Math.round(p.filter(x=>x.post.pct>x.pre.pct).length/p.length*100)+'%':'—'}</td></tr>`;}).join('');
   $('#pp').innerHTML=`<p class="sub">المقارنة العادلة تكون بين القبلي والبعدي لنفس الطالبات (من حلّت الاختبارين).</p>
     <h2>حسب الفصل</h2><table><thead><tr><th>الفصل</th><th>المعلمة</th><th>حلّت القبلي</th><th>متوسط القبلي</th><th>حلّت البعدي</th><th>القبلي (لنفس الطالبات)</th><th>البعدي</th><th>نسبة من تحسّنت</th></tr></thead><tbody>${byCls}</tbody></table>
-    <h2>حسب المقرر</h2><table><thead><tr><th>المقرر</th><th>حلّت القبلي</th><th>متوسط القبلي</th><th>حلّت البعدي</th><th>القبلي (لنفس الطالبات)</th><th>البعدي</th><th>نسبة من تحسّنت</th></tr></thead><tbody>${byCourse}</tbody></table>`;
+    <h2>حسب المقرر</h2><table><thead><tr><th>المقرر</th><th>حلّت القبلي</th><th>متوسط القبلي</th><th>حلّت البعدي</th><th>القبلي (لنفس الطالبات)</th><th>البعدي</th><th>نسبة من تحسّنت</th></tr></thead><tbody>${byCourse}</tbody></table>
+    <h2>حسب فصل المقرر</h2><table><thead><tr><th>المقرر – الفصل</th><th>حلّت القبلي</th><th>متوسط القبلي</th><th>حلّت البعدي</th><th>القبلي (لنفس الطالبات)</th><th>البعدي</th><th>نسبة من تحسّنت</th></tr></thead><tbody>${byCh||'<tr><td colspan="7" style="text-align:center">لا توجد بيانات بعد</td></tr>'}</tbody></table>`;
+  drawSurvey();
   // غير المطابقة
   const um=VIEW.unmatched.filter(d=>(!$('#fC').value||d.cls===$('#fC').value)&&(!$('#fT').value||teacherOfClass(d.cls)===$('#fT').value));
   $('#un').innerHTML=`<p class="sub">أسماء كتبتها الطالبات ولم تتطابق تلقائيًا مع قائمة الفصل (اختلاف كبير في الكتابة أو اختيار فصل غير فصلها). راجعيها ورصدي الدخول يدويًا.</p>
