@@ -214,6 +214,7 @@
       var sk = kind === "pre" ? "chpre" : "chpost", all = store.get(sk, {}) || {};
       all[n] = rec; store.set(sk, all);
       var extra = {}; extra[kind] = {}; extra[kind][n] = rec; save(extra);
+      if (kind === "post") sendRaseedi("ch" + n, "شهادة إتمام " + chName(n), 100);
       try { sfx.win(); confetti(160); } catch(e){}
       var c = chap(n), pre = preOf(n);
       var msg = kind === "pre"
