@@ -117,7 +117,7 @@ function honorCert(r, i){
   <p>تُمنح هذه الشهادة لطالبات فصل</p><div class="cls">${esc(clsLabel(r.cls))}</div>
   <p>لحصوله على <b>${place}</b> بين فصول المدرسة في المشاركة بمبادرة «تحدّي التحصيلي»<br>بنسبة مشاركة <b>${r.pct}%</b>، متمنين لطالباته دوام التميّز والتفوق في اختبار التحصيلي</p>
   <p style="font-size:17px">${date}</p>
-  <div class="sig"><span>المعلمة: ${esc(r.teacher)}</span><span>صاحبة المبادرة: أ. شيخه المطيري</span><span>مديرة المدرسة: أ. وفاء الغماس</span></div>
+  <div class="sig">${/شيخه المطيري/.test(r.teacher)?'':`<span>المعلمة: ${esc(r.teacher)}</span>`}<span>صاحبة المبادرة: أ. شيخه المطيري</span><span>مديرة المدرسة: أ. وفاء الغماس</span></div>
   </div></div><script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`);
   w.document.close();
 }
