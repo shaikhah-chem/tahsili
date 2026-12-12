@@ -130,8 +130,9 @@ function drawDx(groups){
   const qs={};
   ents.forEach(v=>{ const set=(PP[CKEY[v.base]]||{})[v.ch]; if(!set) return;
     ['pre','post'].forEach(kind=>{ const rec=v[kind]; if(!rec||!rec.r) return;
-      rec.r.split('').forEach((c,i)=>{ const q=set[kind][i]; if(!q) return; const id=v.course+'|'+kind+'|'+i;
-        const o=qs[id]||(qs[id]={course:v.course,kind,q:q.q,n:0,ok:0}); o.n++; if(c==='1') o.ok++; }); }); });
+      const form=((kind==='pre')!==(rec.f===1))?'pre':'post';
+      rec.r.split('').forEach((c,i)=>{ const q=set[form][i]; if(!q) return; const id=v.course+'|'+form+'|'+i;
+        const o=qs[id]||(qs[id]={course:v.course,kind:form,q:q.q,n:0,ok:0}); o.n++; if(c==='1') o.ok++; }); }); });
   const qRows=Object.values(qs).filter(o=>o.n>=3).sort((a,b)=>a.ok/a.n-b.ok/b.n).slice(0,15);
   // 3) تقرير الأسبوع لكل فصل دراسي
   const wk=Date.now()-7*864e5;
@@ -150,8 +151,8 @@ function drawDx(groups){
     ${chRows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.k)}</td><td class="n">${r.n}</td><td class="n ${r.avg<50?'down':''}">${r.avg}%</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center">لا توجد بيانات بعد</td></tr>'}</tbody></table>
     <h2>أصعب الأسئلة على الطالبات</h2>
     <p class="sub">نسبة من أجابت إجابة صحيحة (يظهر السؤال بعد أن تحلّه 3 طالبات على الأقل).</p>
-    <table><thead><tr><th>#</th><th>السؤال</th><th>المقرر – الفصل</th><th>الاختبار</th><th>حلّته</th><th>أجابت صح</th></tr></thead><tbody>
-    ${qRows.map((o,i)=>`<tr><td>${i+1}</td><td>${esc(o.q.replace(/_\{([^}]*)\}/g,'$1').replace(/\^\{([^}]*)\}/g,'$1'))}</td><td>${esc(o.course)}</td><td>${o.kind==='pre'?'القبلي':'البعدي'}</td><td class="n">${o.n}</td><td class="n ${pctc(o.ok,o.n)<50?'down':''}">${pctc(o.ok,o.n)}%</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center">لا توجد بيانات كافية بعد</td></tr>'}</tbody></table>
+    <table><thead><tr><th>#</th><th>السؤال</th><th>المقرر – الفصل</th><th>النموذج</th><th>حلّته</th><th>أجابت صح</th></tr></thead><tbody>
+    ${qRows.map((o,i)=>`<tr><td>${i+1}</td><td>${esc(o.q.replace(/_\{([^}]*)\}/g,'$1').replace(/\^\{([^}]*)\}/g,'$1'))}</td><td>${esc(o.course)}</td><td>${o.kind==='pre'?'نموذج أ':'نموذج ب'}</td><td class="n">${o.n}</td><td class="n ${pctc(o.ok,o.n)<50?'down':''}">${pctc(o.ok,o.n)}%</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center">لا توجد بيانات كافية بعد</td></tr>'}</tbody></table>
     <h2>🏆 ترتيب الفصول (لتكريم الفصول الفائزة في نهاية الفصل الدراسي)</h2>
     <p class="sub">الترتيب حسب <b>نسبة الطالبات اللاتي دخلن</b> من عدد طالبات الفصل، وعند التساوي حسب متوسط الفصول المنجزة لكل طالبة.</p>
     <table><thead><tr><th>المركز</th><th>الفصل</th><th>المعلمة</th><th>دخلت</th><th>نسبة الدخول</th><th>الفصول المنجزة</th><th class="noprint">شهادة التكريم</th></tr></thead><tbody>
