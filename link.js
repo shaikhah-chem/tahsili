@@ -80,6 +80,30 @@
   function anyPre(){ return Object.keys(store.get("chpre", {}) || {}).length > 0; }
   function chDone(n){ var c = chap(n), b = store.get("best", {}) || {}; return c ? c.lessons.filter(function(l){ return (b["l" + l.code] || 0) >= PASS; }).length : 0; }
   function chTest(n){ return (store.get("chtest", {}) || {})[n] || 0; }
+  /* الدروس التي تدرّبت عليها الطالبة بعد قبلي الفصل (أي نتيجة) */
+  function lesDone(n){ return ((store.get("chles", {}) || {})[n] || []); }
+  function lesLeft(n){ var c = chap(n), d = lesDone(n); return c ? c.lessons.filter(function(l){ return d.indexOf(l.code) < 0; }) : []; }
+  function stepOf(n){ if (!preOf(n)) return 1; if (lesLeft(n).length) return 2; if (chTest(n) < PASS) return 3; if (!postOf(n)) return 4; return 5; }
+  var STEPS = ["القبلي","تدريب الدروس","اختبار الفصل","البعدي","الشهادة"];
+  function stepper(n){
+    var st = stepOf(n), c = chap(n), d = c ? c.lessons.length - lesLeft(n).length : 0;
+    return '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px;font-size:12.5px">' + STEPS.map(function(t, i){
+      var k = i + 1, on = k < st, cur = k === st;
+      var lbl = (k === 2 && c) ? t + ' ' + d + '/' + c.lessons.length : (k === 3 && chTest(n) ? t + ' ' + chTest(n) + '%' : t);
+      return '<span style="padding:3px 8px;border-radius:99px;border:1.5px solid ' + (on ? '#2fa39a' : cur ? '#F5B83D' : '#ccd') + ';background:' + (on ? '#e3f4f2' : cur ? '#FFF4D6' : '#fff') + ';font-weight:' + (cur ? 800 : 500) + '">' + (on ? '✓ ' : k + ' ') + lbl + '</span>';
+    }).join('') + '</div>';
+  }
+  /* الخطوة التالية للطالبة في الفصل: [نص الزر، الإجراء] */
+  function nextAction(n){
+    var st = stepOf(n), c = chap(n);
+    if (st === 1) return ["ابدئي القبلي (4 أسئلة)", function(){ preIntro(n); }];
+    if (st === 2) { var l = lesLeft(n)[0]; return ["الخطوة التالية: الدرس " + l.code + " " + l.title, function(){ startLesson(l); }]; }
+    if (st === 3) return ["الخطوة التالية: اختبري الفصل كاملًا (تحتاجين " + PASS + "%)", function(){ startChapterTest(n); }];
+    if (st === 4) return ["الخطوة التالية: الاختبار البعدي", function(){ runTest(n, "post"); }];
+    return ["🏅 شهادة إتمام الفصل", function(){ chapterCert(n); }];
+  }
+  function startLesson(l){ start(shuffle(ALL.filter(function(q){ return q.lesson.code === l.code; })), "الدرس " + l.code + ": " + l.title, "l" + l.code); }
+  function startChapterTest(n){ var c = chap(n); start(shuffle(ALL.filter(function(q){ return q.chapter === c; })), "الفصل " + c.num + ": " + c.title, "c" + c.num); }
   function chAll(n){ return chTest(n) >= PASS; }
   /* النموذج (أ/ب): يُختار عشوائيًا لكل فصل عند أول قبلي؛ من حلّت القبلي قبل هذا التحديث نموذجها (أ) */
   function formOf(n){
@@ -127,12 +151,22 @@
       dropGoogleForm();
       if (prevBest == null || pct > prevBest) sendRaseedi(key, title, pct);
       save({});
+      /* شهادات الدروس والتحديات القديمة لا تظهر في نسخة المدرسة: الشهادة لإتمام الفصل فقط */
+      app.querySelectorAll("#getCert, [data-cert]").forEach(function(x){ x.remove(); });
+      var lc = /^l/.test(key) ? chapOfLesson(key.slice(1)) : null;
+      if (lc && preOf(lc.num)) { var cl = store.get("chles", {}) || {}, arr = cl[lc.num] || []; if (arr.indexOf(key.slice(1)) < 0) { arr.push(key.slice(1)); cl[lc.num] = arr; store.set("chles", cl); } }
       var c = /^c\d+$/.test(key) ? chap(key.slice(1)) : null;
-      if (c && preOf(c.num)) { var ct = store.get("chtest", {}) || {}; if (pct > (ct[c.num] || 0)) { ct[c.num] = pct; store.set("chtest", ct); } }
-      if (c && preOf(c.num) && chAll(c.num) && !postOf(c.num)) {
-        var nav = app.querySelector(".res .nav");
-        if (nav) nav.insertAdjacentHTML("beforeend", '<button class="btn" id="goPost" style="' + GOLD + '">بعدي الفصل ' + c.num + ' متاح الآن</button>');
-        var gp = document.getElementById("goPost"); if (gp) gp.onclick = function(){ runTest(c.num, "post"); };
+      if (c && preOf(c.num) && !lesLeft(c.num).length) { var ct = store.get("chtest", {}) || {}; if (pct > (ct[c.num] || 0)) { ct[c.num] = pct; store.set("chtest", ct); } }
+      var cc = lc || c;
+      if (cc && preOf(cc.num)) {
+        var na = nextAction(cc.num), st = stepOf(cc.num);
+        var msg = st === 3 && c ? '<p style="margin:6px 0">حصلتِ على ' + pct + '%، وتحتاجين ' + PASS + '% لفتح البعدي. راجعي أخطاءك ثم أعيدي اختبار الفصل.</p>' : '';
+        var res = app.querySelector(".res");
+        if (res) {
+          res.querySelector(".nav").insertAdjacentHTML("beforebegin", '<div class="nudge" style="display:block;text-align:center;margin:10px auto;max-width:640px"><b>' + R(chName(cc.num)) + '</b>' + stepper(cc.num) + msg +
+            '<button class="btn" id="goNextStep" style="' + GOLD + ';margin-top:6px">' + R(na[0]) + '</button></div>');
+          document.getElementById("goNextStep").onclick = na[1];
+        }
       }
     } catch(e){}
     return out;
@@ -190,7 +224,7 @@
     var c = chap(n);
     gateBox('<h2>الاختبار القبلي – ' + R(chName(n)) + '</h2>' + idLine() +
       '<p>قبل أن تبدئي دروس هذا الفصل: <b>' + SET[n].pre.length + ' أسئلة قصيرة</b> من نمط التحصيلي تقيس مستواك الآن.</p>' +
-      '<ul style="line-height:1.9;margin:6px 0 12px"><li>لا تُحتسب درجته عليكِ، فحلّيه بصدق ودون مساعدة.</li><li>يُحلّ مرة واحدة فقط، وتظهر لكِ درجتك في النهاية.</li><li>حلّه يُرصد لكِ دخولًا في <b>درجة الأنشطة</b>، ثم تُفتح لكِ دروس الفصل (' + c.lessons.length + ' دروس).</li><li>تدرّبي على دروس الفصل، ثم إذا حصلتِ على <b>' + PASS + '% أو أكثر في «اختبري الفصل كاملًا»</b> يُفتح <b>الاختبار البعدي</b> و<b>شهادة التميّز لإتمام الفصل</b>.</li></ul>' +
+      '<ul style="line-height:1.9;margin:6px 0 12px"><li>لا تُحتسب درجته عليكِ، فحلّيه بصدق ودون مساعدة.</li><li>يُحلّ مرة واحدة فقط، وتظهر لكِ درجتك في النهاية.</li><li>حلّه يُرصد لكِ دخولًا في <b>درجة الأنشطة</b>، ثم تُفتح لكِ دروس الفصل (' + c.lessons.length + ' دروس).</li><li>الخطوات: <b>القبلي ← تدريب كل دروس الفصل ← اختبار الفصل (' + PASS + '% فأكثر) ← الاختبار البعدي ← شهادة التميّز لإتمام الفصل</b>.</li></ul>' +
       '<div class="nav" style="justify-content:center"><button class="btn" id="goPre">ابدئي الاختبار القبلي</button><button class="btn ghost" id="other">فصل آخر</button></div>');
     document.getElementById("chg").onclick = askFull;
     document.getElementById("goPre").onclick = function(){ runTest(n, "pre"); };
@@ -228,7 +262,7 @@
       try { sfx.win(); confetti(160); } catch(e){}
       var c = chap(n), pre = preOf(n);
       var msg = kind === "pre"
-        ? '<p>تم رصد دخولك ✅ وفُتحت لكِ دروس ' + R(chName(n)) + '.</p><p>هدفك الآن: تدرّبي على دروس الفصل (' + c.lessons.length + ' دروس)، ثم احصلي على ' + PASS + '% أو أكثر في «اختبري الفصل كاملًا» ليُفتح لكِ <b>الاختبار البعدي</b> وتحصلي على <b>شهادة التميّز لإتمام الفصل</b>.</p>'
+        ? '<p>تم رصد دخولك ✅ وفُتحت لكِ دروس ' + R(chName(n)) + '.</p><p>الخطوة التالية: تدرّبي على كل دروس الفصل (' + c.lessons.length + ' دروس)، ثم احصلي على ' + PASS + '% أو أكثر في «اختبري الفصل كاملًا» ليُفتح لكِ <b>الاختبار البعدي</b> وتحصلي على <b>شهادة التميّز لإتمام الفصل</b>.</p>'
         : '<p>أحسنتِ! أتممتِ ' + R(chName(n)) + ' 🎉</p>' + (pre ? '<p>درجتك في القبلي كانت <b>' + pre.pct + '%</b>، وفي البعدي <b>' + pct + '%</b>.</p>' : '');
       app.innerHTML = '<section class="res"><h2>' + name + ' – انتهى</h2><div class="big"><bdi dir="ltr">' + score + '/' + qs.length + '</bdi></div>' + msg +
         '<div class="nav" style="justify-content:center">' +
@@ -297,12 +331,13 @@
     badgesView = function(){
       originalBadges.apply(this, arguments);
       try {
+        app.querySelectorAll("[data-cert]").forEach(function(x){ x.remove(); });
         var done = DATA.chapters.filter(function(c){ return postOf(c.num); });
-        if (!done.length) return;
+        if (!done.length) { var hs0 = app.querySelectorAll("h2"), h0 = hs0[hs0.length - 1], e0 = h0 && h0.parentNode.querySelector("p.sub"); if (e0) e0.textContent = "أكملي خطوات أي فصل (القبلي ← تدريب الدروس ← اختبار الفصل ← البعدي) لتحصلي على شهادة التميّز لإتمامه."; return; }
         var html = '<div class="chips" style="margin-top:8px">' + done.map(function(c){ return '<button class="chipbtn" data-chc="' + c.num + '" style="' + GOLD + '">🏅 إتمام ' + R(chName(c.num)) + '</button>'; }).join("") + '</div>';
         var hs = app.querySelectorAll("h2"), h = hs[hs.length - 1];
         h.insertAdjacentHTML("afterend", html);
-        var empty = h.parentNode.querySelector("p.sub"); if (empty && !app.querySelector("[data-cert]")) empty.remove();
+        var empty = h.parentNode.querySelector("p.sub"); if (empty) empty.remove();
         app.querySelectorAll("[data-chc]").forEach(function(b){ b.onclick = function(){ chapterCert(b.getAttribute("data-chc")); }; });
       } catch(e){}
     };
@@ -327,13 +362,11 @@
           go.textContent = "ابدئي القبلي لفتح الفصل (4 أسئلة)"; go.className = "btn go"; go.onclick = function(){ preIntro(n); };
           return;
         }
-        var ctv = chTest(n), box;
-        if (postOf(n)) box = '<button class="btn go" data-chc="' + n + '" style="' + GOLD + ';margin-top:8px">🏅 شهادة إتمام الفصل</button>';
-        else if (ctv >= PASS) box = '<button class="btn go" data-post="' + n + '" style="' + GOLD + ';margin-top:8px">الاختبار البعدي للفصل متاح الآن</button>';
-        else box = '<div class="best" style="margin-top:6px">🔒 البعدي وشهادة إتمام الفصل: تدرّبي على الدروس ثم احصلي على <b>' + PASS + '%</b> في «اختبري الفصل كاملًا»' + (ctv ? ' (أفضل نتيجة لكِ: ' + ctv + '%)' : '') + '</div>';
-        go.insertAdjacentHTML("afterend", box);
+        var na = nextAction(n);
+        if (lesLeft(n).length) { go.style.opacity = ".55"; go.textContent = "🔒 اختبري الفصل كاملًا (بعد تدريب كل الدروس)"; go.onclick = function(){ na[1](); }; }
+        go.insertAdjacentHTML("afterend", stepper(n) + '<button class="btn go" data-step="' + n + '" style="' + GOLD + ';margin-top:6px">' + R(na[0]) + '</button>');
       });
-      app.querySelectorAll("[data-post]").forEach(function(b){ b.onclick = function(){ runTest(b.getAttribute("data-post"), "post"); }; });
+      app.querySelectorAll("[data-step]").forEach(function(b){ b.onclick = function(){ nextAction(b.getAttribute("data-step"))[1](); }; });
       app.querySelectorAll("[data-chc]").forEach(function(b){ b.onclick = function(){ chapterCert(b.getAttribute("data-chc")); }; });
       /* اقتراح «درس اليوم» */
       var gn = document.getElementById("goNext");
@@ -346,7 +379,7 @@
       });
       /* شريط التقدّم في الفصول */
       var nPre = DATA.chapters.filter(function(c){ return preOf(c.num); }).length, nPost = DATA.chapters.filter(function(c){ return postOf(c.num); }).length;
-      var info = '<div class="nudge"><span>📘 فتحتِ <b>' + nPre + '</b> من ' + DATA.chapters.length + ' فصول، وأتممتِ <b>' + nPost + '</b>. افتحي أي فصل بحلّ قبليه (4 أسئلة)، وإذا حصلتِ على ' + PASS + '% فأكثر في «اختبري الفصل كاملًا» يُفتح البعدي وشهادة إتمام الفصل.</span></div>';
+      var info = '<div class="nudge"><span>📘 فتحتِ <b>' + nPre + '</b> من ' + DATA.chapters.length + ' فصول، وأتممتِ <b>' + nPost + '</b>. افتحي أي فصل بحلّ قبليه (4 أسئلة)، وخطوات كل فصل: القبلي ← تدريب كل الدروس ← اختبار الفصل (' + PASS + '%) ← البعدي ← الشهادة.</span></div>';
       var me = app.querySelector(".me");
       if (me) me.insertAdjacentHTML("afterend", info); else app.insertAdjacentHTML("afterbegin", info);
     } catch(e){}
