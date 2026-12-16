@@ -255,10 +255,14 @@ function build(){
   VIEW={students:{}, unmatched:[]};
   const cl=classesOf('');
   cl.forEach(c=>{ const names=ROSTER&&ROSTER.teachers[teacherOfClass(c)]?ROSTER.teachers[teacherOfClass(c)][c]:[]; VIEW.students[c]=names.map(n=>({name:n,courses:{}})); });
-  DOCS.forEach(d=>{
-    const list=VIEW.students[d.cls]||(VIEW.students[d.cls]=[]);
+  /* قائمة كل طالبات المدرسة: لو اختارت الطالبة فصلًا غير فصلها نبحث عنها في كل الفصول */
+  const ALLR=[]; if(ROSTER) Object.values(ROSTER.teachers).forEach(cl=>Object.entries(cl).forEach(([c,l])=>l.forEach(n=>ALLR.push([c,n]))));
+  DOCS.forEach(d0=>{
+    let d=d0, list=VIEW.students[d.cls]||(VIEW.students[d.cls]=[]);
     let i=ROSTER?matchName(d.name,list.map(x=>x.name)):null;
-    if(i===null){ if(ROSTER){ VIEW.unmatched.push(d); return; } i=list.findIndex(x=>norm(x.name)===norm(d.name)); if(i<0){ list.push({name:d.name,courses:{}}); i=list.length-1; } }
+    if(i===null && ROSTER){ const j=matchName(d.name,ALLR.map(x=>x[1]));
+      if(j!==null){ const c=ALLR[j][0]; d=Object.assign({},d0,{cls:c,wrongCls:d0.cls}); list=VIEW.students[c]||(VIEW.students[c]=[]); i=list.findIndex(x=>x.name===ALLR[j][1]); if(i<0) i=null; } }
+    if(i===null){ if(ROSTER){ VIEW.unmatched.push(d0); return; } i=list.findIndex(x=>norm(x.name)===norm(d.name)); if(i<0){ list.push({name:d.name,courses:{}}); i=list.length-1; } }
     const st=list[i], prev=st.courses[d.course];
     if(!prev || (d.pre&&!prev.pre) || (d.ts||0)>(prev.ts||0)) st.courses[d.course]=Object.assign({}, prev||{}, d, {typed:d.name, pre:(prev&&prev.pre)||d.pre, post:(prev&&prev.post)||d.post});
   });
