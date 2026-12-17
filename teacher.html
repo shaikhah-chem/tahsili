@@ -234,6 +234,8 @@ async function load(){
       if(!chs.length){ DOCS.push(Object.assign({},d,{base:d.course,ch:0,pre:null,post:null})); return; }
       chs.forEach(n=>DOCS.push(Object.assign({},d,{course:d.course+' – ف'+n, base:d.course, ch:+n, pre:pre[n], post:post[n]||null})));
     });
+    const ALIAS={'لينا صالح الفلاج':['أول 1','لينه صالح محمد الفلاج'],'علياء المنجد':['أول 2','علياء احمدعمران محمد صبحي منجد'],'لولو ابراهيم المصري':['أول 3','لولوه بنت ابراهيم بن عبدالرحمن بن محمد المصري'],'ربى الفاضل زكريا':['ثالث 2','ريل الفاضل زكريا يحيى']};
+    DOCS.forEach(d=>{ const a=ALIAS[(d.name||'').trim()]; if(a){ d.cls=a[0]; d.name=a[1]; } });
     $('#rosterInfo').textContent=ROSTER?`محفوظة (${Object.values(ROSTER.teachers).reduce((a,t)=>a+Object.values(t).reduce((b,c)=>b+c.length,0),0)} طالبة) — يمكنك رفع ملف جديد لتحديثها.`:'لم تُرفع بعد — ارفعي ملف القوائم (roster.json).';
     fillTeachers(); fillClasses(); build(); $('#msg').textContent=''; draw();
   }catch(e){ $('#msg').innerHTML='<span class="err">تعذّر قراءة البيانات — تأكدي أنك دخلتِ بحساب المعلمة.</span>'; }
